@@ -42,3 +42,23 @@ export function validateGetKidsOf(req, res, next){
 
     next();
 }
+// Validates the ':id' route parameter as a kid id.
+// public.kids.id is int8, so the id must be a positive integer.
+export function validateKidIdParam(req, res, next){
+    const kid_id = req.params.id;
+
+    const schema = Joi.object({
+        kid_id: Joi.number().integer().positive().required()
+    });
+
+    const {error} = schema.validate({
+        kid_id
+    });
+
+    if(error){
+        const messages = error.details.map(d => d.message);
+        throw new AppError(messages.join(','), 400, error);
+    }
+
+    next();
+}

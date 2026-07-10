@@ -53,5 +53,40 @@ export async function getAllKids(req, res, next) {
 }
 
 export async function callKid(req, res, next) {
-    
+    const kid_id = Number(req.params.id);
+    const user_id = req.user.id;
+
+    const client = await createSupabaseClient();
+
+    // Validate the target kid before initiating the call.
+    const { data: kid, error: kidError } = await client
+        .from("kids")
+        .select("id, is_confirmed")
+        .eq("id", kid_id)
+        .maybeSingle();
+
+    if(kidError){
+        throw new AppError("Could not look up kid", 500, kidError);
+    }
+
+    if(!kid){
+        throw new AppError("Kid not found", 404);
+    }
+
+    if(!kid.is_confirmed){
+        throw new AppError("Kid is not confirmed yet", 400);
+    }
+
+    // Create the call. Persisting it in public.calls and recording it in
+    // public.call_logs are handled by their dedicated tasks.
+    const call = {
+        user_id,
+        kid_id,
+        timestamp: new Date().toISOString()
+    };
+
+    return res.status(201).json({
+        message: "Call initiated",
+        call
+    });
 }
